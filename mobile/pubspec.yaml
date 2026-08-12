@@ -1,0 +1,30 @@
+name: agitated_sales_app
+description: Salesperson Mobile App for Field Salesperson Tracking & Garage Visit Management
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.6
+  provider: ^6.1.1
+  http: ^1.2.0
+  intl: ^0.19.0
+  shared_preferences: ^2.2.2
+  image_picker: ^1.0.7
+  permission_handler: ^11.3.0
+  geolocator: ^11.0.0
+  battery_plus: ^6.0.0
+
+dev_dependencies:
+
+
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true

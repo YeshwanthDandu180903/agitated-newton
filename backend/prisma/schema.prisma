@@ -1,0 +1,217 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String        @id @default(uuid())
+  name         String
+  email        String        @unique
+  phone        String        @unique
+  password     String        @default("sales123")
+  role         String        @default("SALESPERSON") // ADMIN, SALESPERSON
+  targetVisits Int           @default(5)
+  avatarUrl    String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+
+  workSessions         WorkSession[]
+  locationPoints       LocationPoint[]
+  garageVisits         GarageVisit[]
+  visitPhotos          VisitPhoto[]
+  leads                Lead[]
+  leadNotes            LeadNote[]
+  notifications        Notification[]
+  dailyMetrics         DailyMetric[]
+  antiCheatEvents      AntiCheatEvent[]
+  petrolReimbursements PetrolReimbursement[]
+}
+
+model WorkSession {
+  id                 String     @id @default(uuid())
+  salespersonId      String
+  salesperson        User       @relation(fields: [salespersonId], references: [id])
+  checkInTime        DateTime   @default(now())
+  checkOutTime       DateTime?
+  checkoutType       String     @default("ACTIVE") // ACTIVE, MANUAL, AUTO_8PM
+  initialBattery     Int        @default(100)
+  finalBattery       Int?
+  totalDistanceKm    Float      @default(0.0)
+  totalVisitsCount   Int        @default(0)
+  travelTimeSeconds  Int        @default(0)
+  garageTimeSeconds  Int        @default(0)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  locationPoints       LocationPoint[]
+  garageVisits         GarageVisit[]
+  petrolReimbursements PetrolReimbursement[]
+}
+
+model LocationPoint {
+  id                String       @id @default(uuid())
+  salespersonId     String
+  salesperson       User         @relation(fields: [salespersonId], references: [id])
+  workSessionId     String
+  workSession       WorkSession  @relation(fields: [workSessionId], references: [id])
+  latitude          Float
+  longitude         Float
+  accuracy          Float        @default(10.0) // Meters
+  speed             Float        @default(0.0)  // m/s
+  bearing           Float        @default(0.0)
+  batteryPercentage Int          @default(100)
+  isCharging        Boolean      @default(false)
+  networkStatus     String       @default("WIFI")
+  trackingStatus    String       @default("MOVING") // MOVING, STATIONARY, VISITING
+  isMocked          Boolean      @default(false)
+  isFiltered        Boolean      @default(false) // Filtered out by anti-drift algorithm
+  timestamp         DateTime     @default(now())
+}
+
+model Garage {
+  id          String   @id @default(uuid())
+  name        String
+  ownerName   String
+  ownerPhone  String
+  latitude    Float
+  longitude   Float
+  address     String?
+  city        String   @default("Hyderabad")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  visits GarageVisit[]
+  leads  Lead[]
+}
+
+model GarageVisit {
+  id               String       @id @default(uuid())
+  garageId         String
+  garage           Garage       @relation(fields: [garageId], references: [id])
+  salespersonId    String
+  salesperson      User         @relation(fields: [salespersonId], references: [id])
+  workSessionId    String
+  workSession      WorkSession  @relation(fields: [workSessionId], references: [id])
+  checkInTime      DateTime     @default(now())
+  checkOutTime     DateTime?
+  durationSeconds  Int          @default(0)
+  status           String       @default("COMPLETED") // COMPLETED, FLAGGED_DUPLICATE
+  ownerPhoneEntered String
+  notes            String?
+  createdAt        DateTime     @default(now())
+
+  photos VisitPhoto[]
+}
+
+model VisitPhoto {
+  id            String      @id @default(uuid())
+  visitId       String
+  visit         GarageVisit @relation(fields: [visitId], references: [id])
+  salespersonId String
+  salesperson   User        @relation(fields: [salespersonId], references: [id])
+  originalUrl   String
+  stampedUrl    String
+  latitude      Float
+  longitude     Float
+  accuracy      Float
+  deviceId      String
+  timestamp     DateTime    @default(now())
+}
+
+model Lead {
+  id            String   @id @default(uuid())
+  salespersonId String
+  salesperson   User     @relation(fields: [salespersonId], references: [id])
+  garageId      String?
+  garage        Garage?  @relation(fields: [garageId], references: [id])
+  title         String
+  ownerName     String
+  phone         String
+  status        String   @default("NEW") // NEW, CONTACTED, INTERESTED, FOLLOW_UP, DEMO, TRIAL, WON, LOST
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  followups LeadFollowup[]
+  notesList LeadNote[]
+}
+
+model LeadFollowup {
+  id          String    @id @default(uuid())
+  leadId      String
+  lead        Lead      @relation(fields: [leadId], references: [id])
+  scheduledAt DateTime
+  completedAt DateTime?
+  status      String    @default("PENDING") // PENDING, COMPLETED, MISSED
+  remarks     String?
+  createdAt   DateTime  @default(now())
+}
+
+model LeadNote {
+  id        String   @id @default(uuid())
+  leadId    String
+  lead      Lead     @relation(fields: [leadId], references: [id])
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id])
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  title     String
+  message   String
+  type      String   @default("INFO")
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model DailyMetric {
+  id                String   @id @default(uuid())
+  salespersonId     String
+  salesperson       User     @relation(fields: [salespersonId], references: [id])
+  date              String   // YYYY-MM-DD
+  distanceKm        Float    @default(0.0)
+  visitsCount       Int      @default(0)
+  targetVisits      Int      @default(5)
+  travelTimeSeconds Int      @default(0)
+  garageTimeSeconds Int      @default(0)
+  leadsCount        Int      @default(0)
+  followupsCount    Int      @default(0)
+  createdAt         DateTime @default(now())
+
+  @@unique([salespersonId, date])
+}
+
+model AntiCheatEvent {
+  id            String   @id @default(uuid())
+  salespersonId String
+  salesperson   User     @relation(fields: [salespersonId], references: [id])
+  eventType     String   // MOCK_LOCATION, LOCATION_DISABLED, TRACKING_GAP, TELEPORTATION_JUMP, DUPLICATE_VISIT
+  severity      String   @default("WARNING") // LOW, MEDIUM, HIGH, CRITICAL
+  details       String
+  timestamp     DateTime @default(now())
+  reviewed      Boolean  @default(false)
+}
+
+model PetrolReimbursement {
+  id            String      @id @default(uuid())
+  workSessionId String
+  workSession   WorkSession @relation(fields: [workSessionId], references: [id])
+  salespersonId String
+  salesperson   User        @relation(fields: [salespersonId], references: [id])
+  distanceKm    Float
+  ratePerKm     Float       @default(8.0)
+  totalAmount   Float
+  status        String      @default("PENDING") // PENDING, APPROVED, REJECTED
+  approvedBy    String?
+  notes         String?
+  createdAt     DateTime    @default(now())
+}
